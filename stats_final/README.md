@@ -166,17 +166,5 @@ In `table3`, CSI needs a per-label miss count, which does not partition cleanly
 received at least one message with that label and were never touched by any
 message, so **woredas appear in several rows and the column does not sum**.
 
----
 
-## Results
-
-With default scope (`--may include --clipped degenerate`):
-
-| | count | out of | unit |
-|---|---|---|---|
-| Hits | 270 | 407 | messages |
-| False alarms | 137 | 407 | messages |
-| Misses | 121 | 282 | woredas |
-
-containment 0.663 · FAR 0.337 · MR 0.429 · CSI 0.512
 
