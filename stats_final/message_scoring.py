@@ -102,9 +102,10 @@ def load_messages(sheet=SHEET, clipped="degenerate"):
     One row per (woreda, round), with the truth window attached.
 
     The truth window is the CHIRPS onset date padded by that woreda's own
-    p25/p75 of the historical (ENACTS - CHIRPS) onset difference, clipped to
-    +/-14 days. It is EPISTEMIC: onset happened on one date, and the width is
-    how far the two rainfall products disagree about which.
+    p25/p75 of the historical (ENACTS - CHIRPS) onset difference, capped at 14
+    days and anchored so the window always contains the CHIRPS onset date. It is
+    EPISTEMIC: onset happened on one date, and the width is how far the two
+    rainfall products disagree about which.
     """
     d = pd.read_csv(sheet)
     meta_cols = ["woreda_pcode", "woreda_name", "days_to_add_min", "days_to_add_max",
@@ -145,27 +146,32 @@ def load_messages(sheet=SHEET, clipped="degenerate"):
     raw_lo = pd.to_numeric(long["days_to_add_min"], errors="coerce")
     raw_hi = pd.to_numeric(long["days_to_add_max"], errors="coerce")
     long["onset"] = onset
-    long["win_lo"] = onset + pd.to_timedelta(raw_lo.clip(-PAD_CAP, PAD_CAP), unit="D")
-    long["win_hi"] = onset + pd.to_timedelta(raw_hi.clip(-PAD_CAP, PAD_CAP), unit="D")
+    # ANCHORED ON DAY 0: the window always contains the CHIRPS onset date. Only a
+    # NEGATIVE lower offset moves the start earlier; a positive one is ignored,
+    # so the window never opens after the date it is anchored to. The upper end
+    # is floored at 0 for the same reason.
+    long["win_lo"] = onset + pd.to_timedelta(raw_lo.clip(-PAD_CAP, 0), unit="D")
+    long["win_hi"] = onset + pd.to_timedelta(raw_hi.clip(0, PAD_CAP), unit="D")
 
-    # When the raw LOWER offset already reaches the cap, both ends clip to the
-    # same value and the window collapses to a single day -- the tightest truth in
-    # the dataset, for the woredas whose rainfall products disagree the MOST.
-    # That is an artefact of clipping, not a measurement, so those woredas are
-    # dropped rather than scored against a spuriously precise window.
-    long["degenerate_window"] = raw_lo.notna() & (raw_lo >= PAD_CAP)
+    # Woredas whose raw LOWER offset already reaches the cap: the product
+    # disagreement is entirely beyond +14, so the lower quantile carries no usable
+    # information. Anchoring pulls their start back to day 0 rather than letting
+    # the window collapse to a single day at +14, which is what plain clipping
+    # did. The `--clipped` policy decides whether to keep them on that anchor or
+    # drop them.
+    long["lower_offset_capped"] = raw_lo.notna() & (raw_lo >= PAD_CAP)
 
     # `excluded_woreda` marks whichever clipping policy is in force.
     if clipped == "keep":
         long["excluded_woreda"] = False
     elif clipped == "degenerate":
-        long["excluded_woreda"] = long["degenerate_window"]
+        long["excluded_woreda"] = long["lower_offset_capped"]
     elif clipped == "true":
         t = true_offsets()
         long = long.merge(t, on="woreda_name", how="left")
         long["excluded_woreda"] = (
             (long["true_p25"].abs() > PAD_CAP) | (long["true_p75"].abs() > PAD_CAP)
-        ).fillna(False) | long["degenerate_window"]
+        ).fillna(False) | long["lower_offset_capped"]
     else:
         raise ValueError(f"unknown clipped policy {clipped!r}")
 
@@ -212,16 +218,52 @@ def score_messages(long):
     return long.assign(outcome=out, err_days=err)
 
 
+def cap_in_window(scored, policy="cap"):
+    """
+    Limit how much credit a woreda can earn from messages issued once its onset
+    window has already opened.
+
+    A message initialised after `win_lo` is competing with an event that may
+    already have happened -- the window is open, so an overlap is cheap. Under
+    `cap` (default) at most ONE such message can score a hit per woreda, the
+    earliest; any further in-window hits are discarded. Messages initialised
+    before `win_lo` are untouched, and in-window FALSE ALARMS are always kept.
+
+    That asymmetry is deliberate but worth naming: capping hits and not false
+    alarms biases the rates down slightly. Scoring the whole in-window block as a
+    single outcome instead moves containment by under 0.005, so the choice is not
+    load-bearing.
+    """
+    scored = scored.copy()
+    scored["in_window"] = scored["init"] > scored["win_lo"]
+    if policy == "all":
+        scored["discarded"] = False
+        return scored
+
+    drop = []
+    for _, g in scored.groupby("woreda_pcode", sort=False):
+        hits = g.index[g["in_window"] & (g["outcome"] == "hit")]
+        if len(hits) > 1:
+            order = g.loc[hits].sort_values("init").index
+            drop.extend(order[1:])          # keep the earliest, discard the rest
+    scored["discarded"] = scored.index.isin(drop)
+    return scored
+
+
 def score_woredas(scored):
     """
     Per-woreda outcome. A miss only exists at this level: it takes every round
     failing to produce one.
 
-        touched        at least one message named a period overlapping the window
-        miss_silence   the woreda only ever received `uncertain`
-        miss_wrong     it committed, but no message ever overlapped
-        not_coverable  the window never fell inside any round's 4-week horizon,
-                       so no message could have named it
+        touched         at least one message named a period overlapping the window
+        miss_no_window  no bounded window was ever named. NOTE this is not the
+                        same as silence: `week4+later` is dropped before scoring,
+                        so a woreda told "onset in three weeks or more" in every
+                        round lands here too. In the default scope 89 of the 93
+                        are that case and only 4 were genuinely `uncertain`-only.
+        miss_wrong      a bounded window was named, but none ever overlapped
+        not_coverable   the window never fell inside any round's 4-week horizon,
+                        so no message could have named it
     """
     rows = []
     for pcode, g in scored.groupby("woreda_pcode"):
@@ -239,7 +281,8 @@ def score_woredas(scored):
             "coverable": coverable,
             "outcome": ("not_coverable" if not coverable else
                         "touched" if touched else
-                        "miss_silence" if len(committed) == 0 else "miss_wrong"),
+                        "miss_no_window" if len(committed) == 0 else "miss_wrong"),
+            "n_committed": len(committed),
         })
     return pd.DataFrame(rows)
 
@@ -267,10 +310,11 @@ def table2(woredas):
     cov = woredas[woredas["coverable"]]
     misses = int(cov["outcome"].str.startswith("miss").sum())
     return pd.DataFrame([
-        {"reason": "only ever said uncertain",
-         "count": int((cov["outcome"] == "miss_silence").sum()), "out_of": misses,
+        {"reason": "no bounded window ever named "
+                   "(`uncertain` or `week4+later` only)",
+         "count": int((cov["outcome"] == "miss_no_window").sum()), "out_of": misses,
          "unit": "woredas"},
-        {"reason": "committed but never right",
+        {"reason": "named a bounded window, never right",
          "count": int((cov["outcome"] == "miss_wrong").sum()), "out_of": misses,
          "unit": "woredas"},
     ])
@@ -357,24 +401,34 @@ def main():
     ap.add_argument("--may", choices=["include", "exclude"], default="include",
                     help="include the reconstructed 12/19/26-May rounds (never "
                          "disseminated) alongside the seven sent rounds")
+    ap.add_argument("--in-window", dest="in_window", choices=["cap", "all"],
+                    default="cap",
+                    help="messages initialised after the onset window opens. "
+                         "cap: at most one may score a hit per woreda, the "
+                         "earliest (default). all: count every one")
     ap.add_argument("--clipped", choices=["keep", "degenerate", "true"],
                     default="degenerate",
-                    help="which woredas to drop for padding that hits the +/-14 cap. "
-                         "keep: none. degenerate: only windows that collapse to a "
-                         "single day (4 woredas). true: any whose UNCAPPED product "
-                         "offsets exceed the cap on either side (178 woredas)")
+                    help="which woredas to drop for padding that hits the +/-14 "
+                         "cap. keep: none, they anchor at day 0. degenerate: drop "
+                         "those whose raw LOWER offset reaches the cap (4 woredas). "
+                         "true: drop any whose UNCAPPED offsets exceed the cap on "
+                         "either side (178 woredas)")
     args = ap.parse_args()
 
-    tag = f"may-{args.may}_clipped-{args.clipped}"
+    tag = f"may-{args.may}_clipped-{args.clipped}_inwindow-{args.in_window}"
     outdir = OUTDIR / tag
     outdir.mkdir(parents=True, exist_ok=True)
 
     long = load_messages(clipped=args.clipped)
     if args.may == "exclude":
         long = long[long["sent"]]
-    scored = score_messages(apply_filters(long))
+    scored = cap_in_window(score_messages(apply_filters(long)), args.in_window)
+    n_drop = int(scored["discarded"].sum())
+    scored = scored[~scored["discarded"]]
     woredas = score_woredas(scored)
-    print(f"scope: may={args.may}  clipped={args.clipped}  ->  {outdir.name}")
+    print(f"scope: may={args.may}  clipped={args.clipped}  "
+          f"in-window={args.in_window}  ->  {outdir.name}")
+    print(f"  in-window hits discarded: {n_drop}")
     print(f"  woredas excluded by clipping policy: "
           f"{long.loc[long['excluded_woreda'], 'woreda_pcode'].nunique()}")
 
