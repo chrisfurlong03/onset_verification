@@ -14,17 +14,22 @@ historical spread all read against the same date.
 
 ## Running it
 
-Use the onset conda env — it carries `geopandas`, which the shared pipeline code needs:
+Dependencies are managed with [uv](https://docs.astral.sh/uv/). `uv run` creates the
+environment from `uv.lock` on first use:
 
 ```bash
-PY=/home/cfurlong/.conda/envs/ethobs/bin/python
-$PY plot_message_progression.py -w ET040503
+uv run python plot_message_progression.py -w ET040503
 ```
+
+The environment also covers `stats_final/message_scoring.py` and
+`def_explore/onset_movie.py`, plus the packages the shared `onset_monitoring` code
+imports (`scipy`, `xarray`). `onset_movie.py` additionally needs `rainfall_gif.py`,
+which is not in this repo, and the `ffmpeg` binary for its optional mp4 output.
 
 The woreda admin code is required. It can also be given positionally:
 
 ```bash
-$PY plot_message_progression.py ET040503
+uv run python plot_message_progression.py ET040503
 ```
 
 The PNG is written to `--out-dir` as `<Woreda_Name>_<PCODE>_messages.png`.
@@ -77,16 +82,16 @@ the row stays empty even where a probability is still recorded against it.
 
 ```bash
 # default view
-$PY plot_message_progression.py -w ET040503
+uv run python plot_message_progression.py -w ET040503
 
 # every round and every message type
-$PY plot_message_progression.py -w ET040503 --stop-round all --all-messages
+uv run python plot_message_progression.py -w ET040503 --stop-round all --all-messages
 
 # messages only, no onset marker, first four rounds
-$PY plot_message_progression.py -w ET040503 --no-onset-window --stop-round 4
+uv run python plot_message_progression.py -w ET040503 --no-onset-window --stop-round 4
 
 # stop at a named round, write elsewhere
-$PY plot_message_progression.py -w ET040503 --stop-round 23-Jun -o /tmp/plots
+uv run python plot_message_progression.py -w ET040503 --stop-round 23-Jun -o /tmp/plots
 ```
 
 ## Inputs

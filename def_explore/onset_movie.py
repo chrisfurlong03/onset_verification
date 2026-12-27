@@ -21,13 +21,13 @@ operational area-weighted woreda aggregation (IMERG/data/ethiopia/aggregated),
 merged final > prelim > mswep, so the series matches what the criterion scored.
 
 Usage:
-  python onset_movie.py --pcode ET030503
-  python onset_movie.py --name Ensaro --lead 10 --fps 2
-  python onset_movie.py --pcode ET030503 --day0 2026-05-28   # override onset date
-  python onset_movie.py --pcode ET030503 --annotation "false onset"
-  python onset_movie.py --pcode ET042006 --no-messages
-  python onset_movie.py --pcode ET042006 --drop-last-messages 2
-  python onset_movie.py --pcode ET042006 --early-messages
+  uv run python onset_movie.py --pcode ET030503
+  uv run python onset_movie.py --name Ensaro --lead 10 --fps 2
+  uv run python onset_movie.py --pcode ET030503 --day0 2026-05-28   # override onset date
+  uv run python onset_movie.py --pcode ET030503 --annotation "false onset"
+  uv run python onset_movie.py --pcode ET042006 --no-messages
+  uv run python onset_movie.py --pcode ET042006 --drop-last-messages 2
+  uv run python onset_movie.py --pcode ET042006 --early-messages
 
 Outputs (WORK_DIR):
   movie_<pcode>/frame_YYYYMMDD.png

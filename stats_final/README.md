@@ -4,9 +4,9 @@ Standalone code for the message-verification tables and the false-alarm figure.
 One file, no imports from the exploratory `stats/` package.
 
 ```
-python message_scoring.py [--may include|exclude] \
-                          [--clipped keep|degenerate|true] \
-                          [--in-window cap|all]
+uv run python message_scoring.py [--may include|exclude] \
+                                 [--clipped keep|degenerate|true] \
+                                 [--in-window cap|all]
 ```
 
 Writes to `output/may-{...}_clipped-{...}_inwindow-{...}/`: `table1_contingency.csv`,

@@ -29,8 +29,8 @@ no band.
 Run `--help` for the command line, or see USAGE.md. The input paths are the
 constants below — a different machine points those at its own copies.
 
-Use the onset conda env, which carries geopandas:
-    /home/cfurlong/.conda/envs/ethobs/bin/python plot_message_progression.py --help
+Run it in the uv environment:
+    uv run python plot_message_progression.py --help
 """
 import argparse
 import sys

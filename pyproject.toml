@@ -1,0 +1,16 @@
+[project]
+name = "onset-verification"
+version = "0.1.0"
+description = "Verification plots, scoring and movies for the Ethiopia 2026 onset messages"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "geopandas>=1.2.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "rasterio>=1.5.2",
+    "scipy>=1.18.1",
+    "xarray>=2026.12.0",
+]

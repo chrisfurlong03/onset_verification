@@ -23,7 +23,7 @@ Scope
       bin 5 and it would contribute nothing but misses.
 
 Run
-    /home/cfurlong/.conda/envs/op_test/bin/python message_scoring.py
+    uv run python message_scoring.py
 """
 import argparse
 from pathlib import Path
