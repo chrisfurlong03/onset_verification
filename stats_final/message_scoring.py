@@ -23,7 +23,7 @@ Scope
       bin 5 and it would contribute nothing but misses.
 
 Run
-    /home/cfurlong/.conda/envs/op_test/bin/python message_scoring.py
+    uv run python message_scoring.py
 """
 import argparse
 from pathlib import Path
@@ -35,13 +35,27 @@ import numpy as np
 import pandas as pd
 
 # ── Configuration ─────────────────────────────────────────────────────────────
-DATA = Path("/home/cfurlong/ethiopia/data")
-SHEET = DATA / "onset_info" / "message_progression_update.csv"
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+
+# ── Inputs: READ-ONLY, and only ever from this repo's extra/ directory ────────
+# This is the canonical vintage the published tables were computed from: the two
+# pickles together give the documented 178 clipped woredas and a true p75 reaching
+# +122. Copies of the same filenames sit on the shared mount, but they are a
+# DIFFERENT vintage (102 and +87.5), and mixing one source with the other gives
+# neither (117 or 142). So both pickles are read from this one directory and are
+# never substituted individually. Nothing here is ever written to.
+DATA = REPO / "extra"
+SHEET = DATA / "message_progression_update.csv"
 # Historical onset dates, used only to recover the UNCAPPED product-offset
 # quantiles for --clipped true (the sheet's own days_to_add_max is pre-capped).
 ENACTS_PKL = DATA / "imd_clim_mok_date_wide.pkl"
 CHIRPS_PKL = DATA / "chirps_clim_mok_date_wide.pkl"
-OUTDIR = Path(__file__).parent / "output"
+
+# ── Outputs: always inside this repo, never beside the inputs ─────────────────
+# Anchored on the repo rather than the cwd, so the scope directories land in the
+# same place no matter where the script is invoked from.
+OUTDIR = REPO / "output" / "stats_final"
 
 # Column label in the sheet -> forecast init actually used.
 SENT_ROUNDS = {"1-Jun": "2026-06-01", "9-Jun": "2026-06-09", "16-Jun": "2026-06-15",
@@ -123,10 +137,14 @@ def load_messages(sheet=SHEET, clipped="degenerate"):
         f["sent"] = True
         frames.append(f)
     for r in UNSENT_ROUNDS:
-        if f"{r}_msg" not in d.columns:
+        # The message column is `{r}_msg` in message_progression_update.csv but a
+        # bare `{r}` in the _v2 sheet. Skipping it silently would collapse every
+        # `--may include` scope onto the `exclude` numbers, so accept either name.
+        msg_col = next((c for c in (f"{r}_msg", r) if c in d.columns), None)
+        if msg_col is None or f"{r}_prob" not in d.columns:
             continue
         f = meta.copy()
-        f["round"], f["label"] = r, d[f"{r}_msg"].to_numpy()
+        f["round"], f["label"] = r, d[msg_col].to_numpy()
         f["confidence"] = pd.to_numeric(d[f"{r}_prob"], errors="coerce").to_numpy()
         f["sent"] = False
         frames.append(f)

@@ -29,8 +29,8 @@ no band.
 Run `--help` for the command line, or see USAGE.md. The input paths are the
 constants below — a different machine points those at its own copies.
 
-Use the onset conda env, which carries geopandas:
-    /home/cfurlong/.conda/envs/ethobs/bin/python plot_message_progression.py --help
+Run it in the uv environment:
+    uv run python plot_message_progression.py --help
 """
 import argparse
 import sys
@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch, Rectangle
 
-REPO_UTILS = Path("/net/monsoon/operational/monsoon-onset/IMERG/utils")
+REPO_UTILS = Path("/net/spaces/monsoon/operational/monsoon-onset/IMERG/utils")
 sys.path.insert(0, str(REPO_UTILS))
 
 from ethiopia.onset_monitoring.config import (  # noqa: E402
@@ -55,25 +55,34 @@ from ethiopia.onset_monitoring.config import (  # noqa: E402
 from ethiopia.onset_monitoring.plots import common  # noqa: E402
 
 # ── Inputs / outputs ───────────────────────────────────────────────────────────
-OUT_DIR       = Path.home() / "ethiopia" / "onset_verification"
-#MESSAGE_CSV   = (Path.home() / "ethiopia" / "data" / "onset_info"
-#                 / "onset.csv - message_progression (1).csv")
-MESSAGE_CSV   = (Path.home() / "ethiopia" / "onset_verification" / "message_progression.csv")
-PADDING_CSV   = OUT_DIR / "onset_padding.csv"
+REPO = Path(__file__).resolve().parent
+
+# Inputs are READ-ONLY and come only from this repo's extra/ directory -- the same
+# canonical vintage stats_final/message_scoring.py scores against. extra/ is not
+# tracked by git; see "Inputs" in README.md for where to copy it from.
+DATA          = REPO / "extra"
+MESSAGE_CSV   = DATA / "message_progression_update.csv"
+
+# Outputs live in this repo, anchored on the repo rather than the cwd so the PNG
+# lands in the same place wherever the script is invoked from.
+OUT_DIR       = REPO / "output"
+# Derived, not upstream: onset_padding.csv is built from the sheet's own
+# days_to_add_min/max, so it is a repo artefact and is kept out of OUT_DIR to
+# avoid a generated input sitting among the plots.
+PADDING_CSV   = REPO / "onset_padding.csv"
 MESSAGE_YEAR  = 2026          # the sheet's issue-date headers carry no year
 
 # The onset features table (this season's onset date) is written into the run's
 # dated output directory, not the managed cache.
-RUN_OUTPUT_ROOT = Path("/net/monsoon/operational/monsoon-onset/IMERG/output/ethiopia")
+RUN_OUTPUT_ROOT = Path("/net/spaces/monsoon/operational/monsoon-onset/IMERG/output/ethiopia")
 
 # ENACTS onset climatology, keyed by woreda name (`id`), one row per season. The
 # 'imd_' filename is legacy — this is the ENACTS source (same mapping as
 # plot_onset_distribution.py).
-ENACTS_CLIM_PKL = [
-    Path.home() / "ethiopia" / "data" / "imd_clim_mok_date_wide.pkl",
-    Path("/net/monsoon/operational/monsoon-onset/IMERG/data/ethiopia"
-         "/imd_clim_mok_date_wide.pkl"),
-]
+# One source only. The shared-mount file of the same name is a different vintage
+# (see the note in stats_final/message_scoring.py), so falling back to it would
+# quietly draw a climatology that disagrees with the scored tables.
+ENACTS_CLIM_PKL = [DATA / "imd_clim_mok_date_wide.pkl"]
 
 # ── Message panel ──────────────────────────────────────────────────────────────
 # The window each message covers, as (start, end, open_ended) day offsets from the
