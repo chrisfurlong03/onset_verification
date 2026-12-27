@@ -1,3 +1,11 @@
 .venv/
 __pycache__/
 *.py[cod]
+
+# generated plots, tables and movies
+output/
+
+# local input copies, see README "Inputs"
+extra/
+
+reprod.md
