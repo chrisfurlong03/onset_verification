@@ -21,10 +21,9 @@ environment from `uv.lock` on first use:
 uv run python plot_message_progression.py -w ET040503
 ```
 
-The environment also covers `stats_final/message_scoring.py` and
-`def_explore/onset_movie.py`, plus the packages the shared `onset_monitoring` code
-imports (`scipy`, `xarray`). `onset_movie.py` additionally needs `rainfall_gif.py`,
-which is not in this repo, and the `ffmpeg` binary for its optional mp4 output.
+The environment covers every script in the repo, plus the packages the shared
+`onset_monitoring` code imports (`scipy`, `xarray`). `def_explore/onset_movie.py`
+also uses the `ffmpeg` binary, if installed, to write an mp4 next to the GIF.
 
 The woreda admin code is required. It can also be given positionally:
 
@@ -42,7 +41,7 @@ The PNG is written to `--out-dir` as `<Woreda_Name>_<PCODE>_messages.png`.
 | `--stop-round ROUND` | `onset` | Last issue round to plot — see below. |
 | `--all-messages` | off | Draw a bar for every message type, not just the imminent ones. |
 | `--no-onset-window` | off | Hide the onset date line and its padding band. |
-| `-o`, `--out-dir DIR` | `~/ethiopia/onset_verification` | Where to write the PNG. |
+| `-o`, `--out-dir DIR` | `output/` | Where to write the PNG. |
 
 ### `--stop-round`
 
@@ -96,14 +95,24 @@ uv run python plot_message_progression.py -w ET040503 --stop-round 23-Jun -o /tm
 
 ## Inputs
 
-Paths are constants at the top of the script — point them at local copies to run
-elsewhere.
+The message sheet and the two climatology pickles are read from `extra/`, which is
+not tracked by git. On a fresh clone, copy it in first:
+
+```bash
+cp -r /net/spaces/monsoon/marchakitus/onset_verification/extra .
+```
+
+Use those copies of the pickles: files with the same names under
+`/net/spaces/monsoon/operational` are a different vintage and give different scores.
+
+Everything else is read from `/net/spaces/monsoon/operational`. Paths are constants
+at the top of each script — point them at local copies to run elsewhere.
 
 | Constant | Holds |
 |---|---|
 | `MESSAGE_CSV` | The message progression sheet: pcode, name, one column per issue round for messages, then the same rounds again for probabilities. |
 | `PADDING_CSV` | `onset_padding.csv` — per-woreda `pad_left_days` / `pad_right_days`, derived from the sheet's `days_to_add_min` / `days_to_add_max`. |
-| `ENACTS_CLIM_PKL` | ENACTS onset climatology, one row per woreda-season (the `imd_` filename is legacy). First path that exists wins. |
+| `ENACTS_CLIM_PKL` | ENACTS onset climatology, one row per woreda-season (the `imd_` filename is legacy). |
 | `RUN_OUTPUT_ROOT` | Onset pipeline output. The newest dated run with a `woreda_onset_features.csv` supplies this season's onset date and anchors the "run day" marker. |
 | `REPO_UTILS` | `monsoon-onset/IMERG/utils`, for the shared `onset_monitoring` package that loads the CHIRPS store and woreda names. |
 
@@ -114,3 +123,23 @@ pads to the left, `days_to_add_max` pads to the right, and the window always run
 from 0 to the max. A `days_to_add_min` greater than 14 means no padding either side.
 A woreda with no offsets on the sheet gets the onset line with no band, and the plot
 says the padding is unknown.
+
+## Other scripts
+
+| Script | Makes |
+|---|---|
+| `stats_final/message_scoring.py` | Message-verification tables and the false-alarm figure; see `stats_final/README.md`. |
+| `def_explore/onset_movie.py` | Day-by-day movie of the onset criterion for one woreda. |
+| `def_explore/rainfall_gif.py` | Daily CHIRPS rainfall animation for Ethiopia. |
+| `def_explore/rainfall_gif_woreda.py` | The same animation zoomed to one woreda. |
+| `def_explore/highlight_map.py` | Static map of a flagged set of woredas. |
+
+All of them write under `output/`, which is not tracked by git.
+
+## Credits
+
+This version includes work by **marchakitus**, who reworked `onset_movie.py`, moved all
+outputs into the repo, updated the input handling in `plot_message_progression.py` and
+`message_scoring.py`, and set up an earlier uv version of the project. The copy of
+`rainfall_gif.py`, `rainfall_gif_woreda.py` and `highlight_map.py` here also comes from
+marchakitus's working copy.

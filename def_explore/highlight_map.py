@@ -146,6 +146,7 @@ def main():
              "%dry, maxdry: dry-day share and longest dry run after onset",
              fontsize=8, color="#6b6b6b", va="top", transform=tab.transAxes)
 
+    os.makedirs(WORK_DIR, exist_ok=True)
     fig.savefig(OUT_PATH, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {OUT_PATH}")

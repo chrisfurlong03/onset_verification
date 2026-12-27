@@ -21,13 +21,13 @@ operational area-weighted woreda aggregation (IMERG/data/ethiopia/aggregated),
 merged final > prelim > mswep, so the series matches what the criterion scored.
 
 Usage:
-  python onset_movie.py --pcode ET030503
-  python onset_movie.py --name Ensaro --lead 10 --fps 2
-  python onset_movie.py --pcode ET030503 --day0 2026-05-28   # override onset date
-  python onset_movie.py --pcode ET030503 --annotation "false onset"
-  python onset_movie.py --pcode ET042006 --no-messages
-  python onset_movie.py --pcode ET042006 --drop-last-messages 2
-  python onset_movie.py --pcode ET042006 --early-messages
+  uv run python onset_movie.py --pcode ET030503
+  uv run python onset_movie.py --name Ensaro --lead 10 --fps 2
+  uv run python onset_movie.py --pcode ET030503 --day0 2026-05-28   # override onset date
+  uv run python onset_movie.py --pcode ET030503 --annotation "false onset"
+  uv run python onset_movie.py --pcode ET042006 --no-messages
+  uv run python onset_movie.py --pcode ET042006 --drop-last-messages 2
+  uv run python onset_movie.py --pcode ET042006 --early-messages
 
 Outputs (WORK_DIR):
   movie_<pcode>/frame_YYYYMMDD.png
@@ -52,9 +52,9 @@ import rasterio
 from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 
-from rainfall_gif import (CHIRPS_DIR, CLIM_PKL, WORK_DIR, DPI, LEVELS, CMAP, NORM,
+from rainfall_gif import (CHIRPS_DIR, CLIM_PKL, DATA, WORK_DIR, DPI, LEVELS, CMAP, NORM,
                           TARGET_EDGE, ONSET_FILL, load_boundaries, render_frames)
-CHIRPS_PRELIM_DIR = ("/net/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/"
+CHIRPS_PRELIM_DIR = ("/net/spaces/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/"
                      "chirps_prelim")
 
 # ── onset criterion, mirrored from IMERG/utils/ethiopia/onset_monitoring/config.py ──
@@ -65,8 +65,8 @@ WET_RUN = 3           # wet-day streak length
 POST_DAYS = 21        # follow-up window after the wet streak
 DRY_RUN = 7           # disqualifying dry-day streak length
 
-AGG_DIR = "/net/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/aggregated"
-MESSAGES_CSV = "/home/cfurlong/ethiopia/data/onset_info/message_progression_update.csv"
+AGG_DIR = "/net/spaces/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/aggregated"
+MESSAGES_CSV = os.path.join(DATA, "message_progression_update.csv")
 MESSAGE_YEAR = 2026
 # message wording -> colour; the onset-imminent wordings are the loud ones
 MESSAGE_COLORS = {"week1": "#b3402f", "week1+week2": "#d1495b",

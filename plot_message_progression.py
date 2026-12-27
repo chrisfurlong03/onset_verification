@@ -29,8 +29,8 @@ no band.
 Run `--help` for the command line, or see USAGE.md. The input paths are the
 constants below — a different machine points those at its own copies.
 
-Use the onset conda env, which carries geopandas:
-    /home/cfurlong/.conda/envs/ethobs/bin/python plot_message_progression.py --help
+Run it in the uv environment:
+    uv run python plot_message_progression.py --help
 """
 import argparse
 import sys
@@ -45,7 +45,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch, Rectangle
 
-REPO_UTILS = Path("/net/monsoon/operational/monsoon-onset/IMERG/utils")
+REPO_UTILS = Path("/net/spaces/monsoon/operational/monsoon-onset/IMERG/utils")
 sys.path.insert(0, str(REPO_UTILS))
 
 from ethiopia.onset_monitoring.config import (  # noqa: E402
@@ -57,11 +57,11 @@ from ethiopia.onset_monitoring.plots import common  # noqa: E402
 # ── Inputs / outputs ───────────────────────────────────────────────────────────
 REPO = Path(__file__).resolve().parent
 
-# Inputs are READ-ONLY and come only from cfurlong's data directory -- the same
-# canonical vintage stats_final/message_scoring.py scores against. Nothing is ever
-# written back there.
-DATA          = Path("/home/cfurlong/ethiopia/data")
-MESSAGE_CSV   = DATA / "onset_info" / "message_progression_update.csv"
+# Inputs are READ-ONLY and come only from this repo's extra/ directory -- the same
+# canonical vintage stats_final/message_scoring.py scores against. extra/ is not
+# tracked by git; see "Inputs" in README.md for where to copy it from.
+DATA          = REPO / "extra"
+MESSAGE_CSV   = DATA / "message_progression_update.csv"
 
 # Outputs live in this repo, anchored on the repo rather than the cwd so the PNG
 # lands in the same place wherever the script is invoked from.
@@ -74,7 +74,7 @@ MESSAGE_YEAR  = 2026          # the sheet's issue-date headers carry no year
 
 # The onset features table (this season's onset date) is written into the run's
 # dated output directory, not the managed cache.
-RUN_OUTPUT_ROOT = Path("/net/monsoon/operational/monsoon-onset/IMERG/output/ethiopia")
+RUN_OUTPUT_ROOT = Path("/net/spaces/monsoon/operational/monsoon-onset/IMERG/output/ethiopia")
 
 # ENACTS onset climatology, keyed by woreda name (`id`), one row per season. The
 # 'imd_' filename is legacy — this is the ENACTS source (same mapping as

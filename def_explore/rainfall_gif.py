@@ -33,21 +33,19 @@ from matplotlib.patches import Patch
 from PIL import Image
 
 # ── configuration ────────────────────────────────────────────────────────────────
-# Inputs are READ-ONLY. Anything cfurlong's data directory carries is read from
-# there; the rest has no copy in it and stays on the operational mount.
-DATA = "/home/cfurlong/ethiopia/data"
-# Daily CHIRPS tifs, the admin3 layer and the run output exist only on the
-# operational mount -- cfurlong's CHIRPS/ and ENACTS/ hold yearly .nc files, which
-# are the source the climatology pickles were built from, not these.
-CHIRPS_DIR = "/net/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/chirps_final"
-ETH_SHP = ("/net/monsoon/operational/monsoon-onset/model_diagnostics/utils/ethiopia/"
+# Inputs are READ-ONLY. The climatology and message sheet come from this repo's
+# extra/ directory (not tracked by git; see "Inputs" in README.md).
+DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "extra")
+# Daily CHIRPS tifs, the shapefiles and the run output are read from the
+# operational mount.
+CHIRPS_DIR = "/net/spaces/monsoon/operational/monsoon-onset/IMERG/data/ethiopia/chirps_final"
+ETH_SHP = ("/net/spaces/monsoon/operational/monsoon-onset/model_diagnostics/utils/ethiopia/"
            "shapefiles/ethiopia_admin3/eth_admin3.shp")
-ONSET_CSV = ("/net/monsoon/operational/monsoon-onset/IMERG/output/ethiopia/20260813/"
+ONSET_CSV = ("/net/spaces/monsoon/operational/monsoon-onset/IMERG/output/ethiopia/20260813/"
              "woreda_onset_features.csv")
-# These two do live in cfurlong's directory. The shapefile is byte-identical to the
-# operational copy; the pickle was `~/ethiopia/data/...`, which resolved to the home
-# of whoever ran the script and so did not exist for anyone but cfurlong.
-TARGET_SHP = os.path.join(DATA, "target_shp", "manual_zones_woredas.shp")
+TARGET_SHP = ("/net/spaces/monsoon/operational/monsoon-onset/model_diagnostics/data/"
+              "eth_target_shp/manual_zones_woredas.shp")
+# The operational pickle of the same name is a different vintage; do not swap it in.
 CLIM_PKL = os.path.join(DATA, "imd_clim_mok_date_wide.pkl")
 CLIM_BASE = pd.Timestamp(2026, 5, 1)   # mr_onset_day is days from the 1 May cutoff
 

@@ -9,7 +9,7 @@ uv run python message_scoring.py [--may include|exclude] \
                                  [--in-window cap|all]
 ```
 
-Writes to `output/may-{...}_clipped-{...}_inwindow-{...}/`: `table1_contingency.csv`,
+Writes to `output/stats_final/may-{...}_clipped-{...}_inwindow-{...}/`: `table1_contingency.csv`,
 `table2_miss_breakdown.csv`, `table3_by_label.csv`,
 `msg_false_alarm_forest.png`, plus per-message and per-woreda detail. Each scope
 gets its own directory, so runs do not overwrite each other.

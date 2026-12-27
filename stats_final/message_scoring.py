@@ -23,7 +23,7 @@ Scope
       bin 5 and it would contribute nothing but misses.
 
 Run
-    /home/cfurlong/.conda/envs/op_test/bin/python message_scoring.py
+    uv run python message_scoring.py
 """
 import argparse
 from pathlib import Path
@@ -38,15 +38,15 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 
-# ── Inputs: READ-ONLY, and only ever from cfurlong's data directory ───────────
+# ── Inputs: READ-ONLY, and only ever from this repo's extra/ directory ────────
 # This is the canonical vintage the published tables were computed from: the two
 # pickles together give the documented 178 clipped woredas and a true p75 reaching
 # +122. Copies of the same filenames sit on the shared mount, but they are a
 # DIFFERENT vintage (102 and +87.5), and mixing one source with the other gives
 # neither (117 or 142). So both pickles are read from this one directory and are
 # never substituted individually. Nothing here is ever written to.
-DATA = Path("/home/cfurlong/ethiopia/data")
-SHEET = DATA / "onset_info" / "message_progression_update.csv"
+DATA = REPO / "extra"
+SHEET = DATA / "message_progression_update.csv"
 # Historical onset dates, used only to recover the UNCAPPED product-offset
 # quantiles for --clipped true (the sheet's own days_to_add_max is pre-capped).
 ENACTS_PKL = DATA / "imd_clim_mok_date_wide.pkl"
